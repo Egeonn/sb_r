@@ -5,9 +5,8 @@ on:
     branches: [ main ]
   workflow_dispatch:
   schedule:
-    - cron: '25 0,4,12 * * *'
+    - cron: '40 0,4,12 * * *'
 
-# 🌟 必须显式声明写入权限，否则无法推送到 release 分支
 permissions:
   contents: write
 
@@ -21,25 +20,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup sing-box latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -Eeuo pipefail
-          LATEST_TAG=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | jq -r .tag_name)
+          LATEST_TAG=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/SagerNet/sing-box/releases/latest | jq -er .tag_name)
           VERSION=${LATEST_TAG#v}
           DOWNLOAD_URL="https://github.com/SagerNet/sing-box/releases/download/${LATEST_TAG}/sing-box_${VERSION}_linux_amd64.deb"
           echo "🚀 发现 sing-box 最新版本: $LATEST_TAG, 正在下载..."
-          wget -q -O sing-box.deb "$DOWNLOAD_URL"
+          curl -fsSL -o sing-box.deb "$DOWNLOAD_URL"
           sudo dpkg -i sing-box.deb
           sing-box version
 
-      - name: Set up Python3
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install pandas requests pyyaml
+        run: pip install requests pyyaml
 
       - name: Run script
         run: |
@@ -47,12 +47,16 @@ jobs:
           cd ./rule
           python ../main.py
 
+      - name: Get current time
+        id: time
+        run: echo "TIME=$(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M:%S')" >> "$GITHUB_OUTPUT"
+
       - name: Deploy to release branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: release           
-          publish_dir: ./rule               
-          force_orphan: true                
-          commit_message: "🔄 Update sing-box rules"
+          publish_branch: release
+          publish_dir: ./rule
+          force_orphan: true
+          commit_message: "🔄 Update sing-box rules at ${{ steps.time.outputs.TIME }}"
           enable_jekyll: true
