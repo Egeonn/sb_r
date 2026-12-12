@@ -1,4 +1,3 @@
-https://raw.githubusercontent.com/Egeonn/kkk/refs/heads/release/anti_list.txt
 https://raw.githubusercontent.com/Egeonn/kkk/refs/heads/release/Steam.txt
 https://raw.githubusercontent.com/Egeonn/kkk/refs/heads/release/AI.txt
 https://raw.githubusercontent.com/Egeonn/kkk/refs/heads/release/geoip_cn.txt
